@@ -1,3 +1,5 @@
+import { useCallback, useState } from 'react';
+import { Splash } from './components/Splash';
 import { useRoute } from './router';
 import { AppProvider } from './state';
 import { Calm } from './screens/Calm';
@@ -42,10 +44,26 @@ function Screen() {
   }
 }
 
+const SPLASH_KEY = 'ramzor.splashShown'; // sessionStorage: once per opening of the app
+
+function splashSeen(): boolean {
+  try {
+    return sessionStorage.getItem(SPLASH_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
 export function App() {
+  const [splash, setSplash] = useState(() => !splashSeen());
+  const done = useCallback(() => {
+    try { sessionStorage.setItem(SPLASH_KEY, '1'); } catch { /* ignore */ }
+    setSplash(false);
+  }, []);
+
   return (
     <AppProvider>
-      <Screen />
+      {splash ? <Splash onDone={done} /> : <Screen />}
     </AppProvider>
   );
 }
