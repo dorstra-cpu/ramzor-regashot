@@ -22,7 +22,7 @@ const blankTechnique = (): Technique => ({
 });
 
 export function AddContent() {
-  const { emotions, techniques, saveEmotion, deleteEmotion, saveTechnique, deleteTechnique } = useApp();
+  const { emotions, allTechniques: techniques, saveEmotion, deleteEmotion, saveTechnique, deleteTechnique } = useApp();
   const [editing, setEditing] = useState<Editing>(null);
   const [saved, setSaved] = useState('');
 

@@ -7,6 +7,7 @@ export const KEYS = {
   emotions: 'ramzor.emotions',
   techniques: 'ramzor.techniques',
   visits: 'ramzor.visits',
+  hidden: 'ramzor.hidden', // built-in items the user removed (can be restored)
 } as const;
 
 export const DATA_VERSION = 1;
@@ -51,10 +52,16 @@ function mergeWithSeed<T extends { id: string; builtIn: boolean }>(seed: T[], st
   return [...seed, ...userItems];
 }
 
+export interface Hidden {
+  emotions: string[];
+  techniques: string[];
+}
+
 export interface StoredData {
   emotions: Emotion[];
   techniques: Technique[];
   visits: Visit[];
+  hidden: Hidden;
 }
 
 export function loadAll(): StoredData {
@@ -72,7 +79,12 @@ export function loadAll(): StoredData {
   const emotions = mergeWithSeed(SEED_EMOTIONS, readJson<Emotion[]>(KEYS.emotions, []));
   const techniques = mergeWithSeed(SEED_TECHNIQUES, readJson<Technique[]>(KEYS.techniques, []));
   const visits = readJson<Visit[]>(KEYS.visits, []);
-  return { emotions, techniques, visits: Array.isArray(visits) ? visits : [] };
+  const h = readJson<Partial<Hidden>>(KEYS.hidden, {});
+  const hidden: Hidden = {
+    emotions: Array.isArray(h.emotions) ? h.emotions : [],
+    techniques: Array.isArray(h.techniques) ? h.techniques : [],
+  };
+  return { emotions, techniques, visits: Array.isArray(visits) ? visits : [], hidden };
 }
 
 export function newId(prefix: string): string {

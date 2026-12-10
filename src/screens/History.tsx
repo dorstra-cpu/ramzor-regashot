@@ -8,7 +8,7 @@ import type { Color } from '../types';
 const HISTORY_ORDER: Color[] = [...LIGHT_ORDER].reverse();
 
 export function History() {
-  const { visits, emotions, techniques, clearHistory } = useApp();
+  const { visits, allEmotions: emotions, allTechniques: techniques, clearHistory } = useApp();
   const [filter, setFilter] = useState<Color | null>(null);
   const [confirming, setConfirming] = useState(false);
 

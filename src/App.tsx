@@ -33,6 +33,8 @@ function Screen() {
     case 'settings':
     case 'settings-add':
       return <Settings tab="add" />;
+    case 'settings-manage':
+      return <Settings tab="manage" />;
     case 'settings-learn':
       return <Settings tab="learn" />;
     default:

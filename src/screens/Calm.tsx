@@ -4,7 +4,7 @@ import { useApp } from '../state';
 
 // Shown after "הצלחתי להירגע".
 export function Calm({ techniqueId }: { techniqueId: string }) {
-  const { techniques } = useApp();
+  const { allTechniques: techniques } = useApp();
   const tech = techniques.find((t) => t.id === techniqueId);
   return (
     <main className="screen green-screen">

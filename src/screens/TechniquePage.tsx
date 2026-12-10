@@ -7,7 +7,7 @@ import { useApp } from '../state';
 import { escalate } from './TechniqueList';
 
 export function TechniquePage({ id }: { id: string }) {
-  const { emotions, techniques, markEscalated, rateTechnique, currentRating, markCalmed } = useApp();
+  const { allEmotions: emotions, allTechniques: techniques, markEscalated, rateTechnique, currentRating, markCalmed } = useApp();
   const tech = techniques.find((t) => t.id === id);
 
   if (!tech) {

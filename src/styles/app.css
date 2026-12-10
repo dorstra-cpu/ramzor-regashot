@@ -647,3 +647,16 @@ body:has(.tone-orange)::after { border-color: var(--orange); }
 .video-text { display: flex; flex-direction: column; flex: 1; }
 .video-text strong { font-size: 1.1rem; }
 .video-text span { font-size: 0.9rem; color: var(--muted); }
+
+/* ---------- Manage / delete content ---------- */
+.tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.manage { display: flex; flex-direction: column; gap: 22px; }
+.manage section { display: flex; flex-direction: column; gap: 10px; }
+.manage-row { display: flex; flex-direction: column; gap: 10px; padding: 10px 14px; }
+.manage-main { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.manage-main .row-main { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.manage-group { display: flex; flex-direction: column; gap: 8px; }
+.manage-group-title { margin: 6px 0 0; font-size: 1.05rem; color: var(--muted); }
+.mine-tag { font-size: 0.8rem; font-weight: 700; background: #e7f0ff; color: #2c4f9e; border-radius: 999px; padding: 1px 8px; }
+.restore-zone { background: #f4efe6; border-radius: 20px; padding: 14px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

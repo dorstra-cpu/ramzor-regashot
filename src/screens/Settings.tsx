@@ -7,11 +7,13 @@ import { navigate } from '../router';
 import { AddContent } from './AddContent';
 import { History } from './History';
 import { Learn } from './Learn';
+import { Manage } from './Manage';
 
-export type SettingsTab = 'add' | 'history' | 'learn';
+export type SettingsTab = 'add' | 'manage' | 'history' | 'learn';
 
 const TABS: { id: SettingsTab; label: string }[] = [
   { id: 'add', label: 'הוספת תוכן' },
+  { id: 'manage', label: 'מחיקת תוכן' },
   { id: 'history', label: 'ההיסטוריה שלי' },
   { id: 'learn', label: 'הסבר על רגשות' },
 ];
@@ -20,6 +22,7 @@ export function Settings({ tab }: { tab: SettingsTab }) {
   let body: ReactNode;
   if (tab === 'history') body = <History />;
   else if (tab === 'learn') body = <Learn />;
+  else if (tab === 'manage') body = <Manage />;
   else body = <AddContent />;
 
   return (

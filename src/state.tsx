@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
-import { KEYS, loadAll, newId, writeJson } from './storage/storage';
+import { KEYS, loadAll, newId, writeJson, type Hidden } from './storage/storage';
 import type { Color, Emotion, Technique, Visit } from './types';
 
 // App state: content (emotions + techniques), history (visits) and the
@@ -16,8 +16,14 @@ interface Flow {
 type Rating = 1 | 2 | 3 | 4 | 5;
 
 interface AppState {
-  emotions: Emotion[];
+  emotions: Emotion[];        // shown in the app (without removed built-in items)
   techniques: Technique[];
+  allEmotions: Emotion[];     // including removed ones (for history names)
+  allTechniques: Technique[];
+  hidden: Hidden;
+  hideBuiltIn: (kind: 'emotion' | 'technique', id: string) => void;
+  restoreBuiltIn: (kind: 'emotion' | 'technique', id: string) => void;
+  restoreAllBuiltIn: () => void;
   visits: Visit[];
   flow: Flow;
   pressColor: (color: Color) => void;
@@ -49,8 +55,22 @@ function loadFlow(): Flow {
 
 export function AppProvider({ children }: { children: ReactNode }) {
   const [initial] = useState(loadAll);
-  const [emotions, setEmotionsState] = useState<Emotion[]>(initial.emotions);
-  const [techniques, setTechniquesState] = useState<Technique[]>(initial.techniques);
+  const [allEmotions, setEmotionsState] = useState<Emotion[]>(initial.emotions);
+  const [allTechniques, setTechniquesState] = useState<Technique[]>(initial.techniques);
+  const [hidden, setHiddenState] = useState<Hidden>(initial.hidden);
+
+  // A removed built-in emotion takes its techniques' place with it: techniques
+  // left with no visible emotion are not shown either.
+  const emotions = useMemo(
+    () => allEmotions.filter((e) => !(e.builtIn && hidden.emotions.includes(e.id))),
+    [allEmotions, hidden],
+  );
+  const techniques = useMemo(() => {
+    const visible = new Set(emotions.map((e) => e.id));
+    return allTechniques
+      .filter((t) => !(t.builtIn && hidden.techniques.includes(t.id)))
+      .filter((t) => t.emotionIds.some((id) => visible.has(id)));
+  }, [allTechniques, emotions, hidden]);
   const [visits, setVisitsState] = useState<Visit[]>(initial.visits);
   const [flow, setFlowState] = useState<Flow>(loadFlow);
 
@@ -125,7 +145,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       if (!current) {
         // Opened without going through the traffic light (e.g. a saved link):
         // still keep the rating, in a visit of the technique's colour.
-        const tech = techniques.find((t) => t.id === techniqueId);
+        const tech = allTechniques.find((t) => t.id === techniqueId);
         const visit: Visit = {
           id: newId('v'),
           startedAt: at,
@@ -148,7 +168,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         return { ...v, techniqueUses: uses };
       });
     },
-    [visits, flow.visitId, techniques, setVisits, setFlow, updateVisit],
+    [visits, flow.visitId, allTechniques, setVisits, setFlow, updateVisit],
   );
 
   const currentRating = useCallback(
@@ -169,7 +189,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       const at = new Date().toISOString();
       const current = visits.find((v) => v.id === flow.visitId);
       if (!current) {
-        const tech = techniques.find((t) => t.id === techniqueId);
+        const tech = allTechniques.find((t) => t.id === techniqueId);
         const visit: Visit = {
           id: newId('v'),
           startedAt: at,
@@ -192,7 +212,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         calmedTechniqueId: techniqueId,
       }));
     },
-    [visits, flow.visitId, techniques, setVisits, setFlow, updateVisit],
+    [visits, flow.visitId, allTechniques, setVisits, setFlow, updateVisit],
   );
 
   const clearHistory = useCallback(() => {
@@ -260,13 +280,46 @@ export function AppProvider({ children }: { children: ReactNode }) {
     [setTechniques],
   );
 
+  // Built-in items can't be deleted for good; "removing" one hides it, and it
+  // can be restored at any time.
+  const setHidden = useCallback((fn: (h: Hidden) => Hidden) => {
+    setHiddenState((prev) => {
+      const next = fn(prev);
+      writeJson(KEYS.hidden, next);
+      return next;
+    });
+  }, []);
+  const hideBuiltIn = useCallback(
+    (kind: 'emotion' | 'technique', id: string) => {
+      setHidden((h) =>
+        kind === 'emotion'
+          ? { ...h, emotions: h.emotions.includes(id) ? h.emotions : [...h.emotions, id] }
+          : { ...h, techniques: h.techniques.includes(id) ? h.techniques : [...h.techniques, id] },
+      );
+      if (kind === 'emotion') setFlow((f) => ({ ...f, emotionIds: f.emotionIds.filter((x) => x !== id) }));
+    },
+    [setHidden, setFlow],
+  );
+  const restoreBuiltIn = useCallback(
+    (kind: 'emotion' | 'technique', id: string) =>
+      setHidden((h) =>
+        kind === 'emotion'
+          ? { ...h, emotions: h.emotions.filter((x) => x !== id) }
+          : { ...h, techniques: h.techniques.filter((x) => x !== id) },
+      ),
+    [setHidden],
+  );
+  const restoreAllBuiltIn = useCallback(() => setHidden(() => ({ emotions: [], techniques: [] })), [setHidden]);
+
   const value = useMemo(
     () => ({
-      emotions, techniques, visits, flow,
+      emotions, techniques, allEmotions, allTechniques, hidden, hideBuiltIn, restoreBuiltIn, restoreAllBuiltIn,
+      visits, flow,
       pressColor, setFlowEmotions, markEscalated, openTechnique, rateTechnique, currentRating, clearHistory,
       markCalmed, saveEmotion, deleteEmotion, saveTechnique, deleteTechnique,
     }),
-    [emotions, techniques, visits, flow, pressColor, setFlowEmotions, markEscalated, openTechnique, rateTechnique,
+    [emotions, techniques, allEmotions, allTechniques, hidden, hideBuiltIn, restoreBuiltIn, restoreAllBuiltIn,
+      visits, flow, pressColor, setFlowEmotions, markEscalated, openTechnique, rateTechnique,
       currentRating, clearHistory, markCalmed, saveEmotion, deleteEmotion, saveTechnique, deleteTechnique],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
