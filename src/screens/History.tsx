@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { COLOR_NAMES, LIGHT_ORDER } from '../colors';
 import { useApp } from '../state';
-import { formatAvg, formatDateTime, sortTechniquesByScore, techniqueStats, visitHasColor } from '../stats';
+import { formatAvg, formatDateTime, sortTechniquesByScore, techniqueSequence, techniqueStats, visitHasColor } from '../stats';
 import type { Color } from '../types';
 
 // Colour order for history: as on the traffic light, bottom to top.
@@ -38,6 +38,7 @@ export function History() {
     stats,
   );
 
+  const calmedCount = visits.filter((v) => v.calmedAt).length;
   const name = (id: string) => techniques.find((t) => t.id === id)?.name ?? 'טכניקה שנמחקה';
   const emo = (id: string) => emotions.find((e) => e.id === id);
 
@@ -46,6 +47,10 @@ export function History() {
       <section className="card total-card">
         <span className="total-number">{visits.length}</span>
         <span>{visits.length === 1 ? "שימוש אחד באפליקציה בסך הכול" : "שימושים באפליקציה בסך הכול"}</span>
+      </section>
+      <section className="card total-card calm-card">
+        <span className="total-number">{calmedCount}</span>
+        <span>{calmedCount === 1 ? 'פעם אחת הצלחתי להירגע' : 'פעמים שהצלחתי להירגע'}</span>
       </section>
 
       <section>
@@ -104,6 +109,11 @@ export function History() {
                     {' · '}
                     {s.avg != null ? `⭐ ${formatAvg(s.avg)}` : 'עוד לא דורגה'}
                   </span>
+                  {s.calmed > 0 && (
+                    <span className="calm-badge">
+                      ✅ {s.calmed === 1 ? 'הרגיעה אותי פעם אחת' : `הרגיעה אותי ${s.calmed} פעמים`}
+                    </span>
+                  )}
                 </li>
               );
             })}
@@ -143,14 +153,29 @@ export function History() {
                 </div>
               )}
               {v.techniqueUses.length > 0 && (
-                <ul className="visit-uses">
-                  {v.techniqueUses.map((u, i) => (
-                    <li key={i}>
-                      {name(u.techniqueId)}
-                      {u.rating ? ` · ⭐ ${u.rating}` : ''}
-                    </li>
-                  ))}
-                </ul>
+                <div className="visit-seq">
+                  {v.calmedAt && <span className="seq-title">הדרך שלי להירגע:</span>}
+                  <ol className="seq-list">
+                    {techniqueSequence(v).map((u, i) => {
+                      const helped = v.calmedTechniqueId === u.techniqueId;
+                      return (
+                        <li key={i} className={helped ? 'seq-item is-helped' : 'seq-item'}>
+                          <span className="seq-num" aria-hidden="true">{i + 1}</span>
+                          <span>
+                            {name(u.techniqueId)}
+                            {u.rating ? ` · ⭐ ${u.rating}` : ''}
+                          </span>
+                        </li>
+                      );
+                    })}
+                    {v.calmedAt && (
+                      <li className="seq-item seq-done">
+                        <span className="seq-num" aria-hidden="true">✓</span>
+                        <span>הצלחתי להירגע</span>
+                      </li>
+                    )}
+                  </ol>
+                </div>
               )}
             </li>
           ))}

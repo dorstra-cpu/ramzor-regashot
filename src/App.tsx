@@ -1,5 +1,6 @@
 import { useRoute } from './router';
 import { AppProvider } from './state';
+import { Calm } from './screens/Calm';
 import { Feel } from './screens/Feel';
 import { Green } from './screens/Green';
 import { Home } from './screens/Home';
@@ -11,6 +12,7 @@ import { TechniquePage } from './screens/TechniquePage';
 function Screen() {
   const route = useRoute();
 
+  if (route.startsWith('calm-')) return <Calm key={route} techniqueId={route.slice(5)} />;
   if (route.startsWith('tech-')) return <TechniquePage key={route} id={route.slice(5)} />;
 
   switch (route) {

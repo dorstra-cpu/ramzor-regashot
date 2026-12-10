@@ -27,6 +27,7 @@ interface AppState {
   rateTechnique: (techniqueId: string, rating: Rating) => void;
   currentRating: (techniqueId: string) => Rating | undefined;
   clearHistory: () => void;
+  markCalmed: (techniqueId: string) => void;
   saveEmotion: (e: Emotion) => void;
   deleteEmotion: (id: string) => void;
   saveTechnique: (t: Technique) => void;
@@ -162,6 +163,38 @@ export function AppProvider({ children }: { children: ReactNode }) {
     [visits, flow.visitId],
   );
 
+  // "הצלחתי להירגע": the visit ends well, and we remember which technique helped.
+  const markCalmed = useCallback(
+    (techniqueId: string) => {
+      const at = new Date().toISOString();
+      const current = visits.find((v) => v.id === flow.visitId);
+      if (!current) {
+        const tech = techniques.find((t) => t.id === techniqueId);
+        const visit: Visit = {
+          id: newId('v'),
+          startedAt: at,
+          color: tech?.color ?? 'yellow',
+          emotionIds: [],
+          techniqueUses: [{ techniqueId, at }],
+          calmedAt: at,
+          calmedTechniqueId: techniqueId,
+        };
+        setVisits((list) => [...list, visit]);
+        setFlow((f) => ({ ...f, visitId: visit.id }));
+        return;
+      }
+      updateVisit(current.id, (v) => ({
+        ...v,
+        techniqueUses: v.techniqueUses.some((u) => u.techniqueId === techniqueId)
+          ? v.techniqueUses
+          : [...v.techniqueUses, { techniqueId, at }],
+        calmedAt: at,
+        calmedTechniqueId: techniqueId,
+      }));
+    },
+    [visits, flow.visitId, techniques, setVisits, setFlow, updateVisit],
+  );
+
   const clearHistory = useCallback(() => {
     setVisits(() => []);
     setFlow(() => EMPTY_FLOW);
@@ -231,10 +264,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
     () => ({
       emotions, techniques, visits, flow,
       pressColor, setFlowEmotions, markEscalated, openTechnique, rateTechnique, currentRating, clearHistory,
-      saveEmotion, deleteEmotion, saveTechnique, deleteTechnique,
+      markCalmed, saveEmotion, deleteEmotion, saveTechnique, deleteTechnique,
     }),
     [emotions, techniques, visits, flow, pressColor, setFlowEmotions, markEscalated, openTechnique, rateTechnique,
-      currentRating, clearHistory, saveEmotion, deleteEmotion, saveTechnique, deleteTechnique],
+      currentRating, clearHistory, markCalmed, saveEmotion, deleteEmotion, saveTechnique, deleteTechnique],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

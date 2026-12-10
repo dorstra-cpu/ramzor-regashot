@@ -7,7 +7,7 @@ import { useApp } from '../state';
 import { escalate } from './TechniqueList';
 
 export function TechniquePage({ id }: { id: string }) {
-  const { emotions, techniques, markEscalated, rateTechnique, currentRating } = useApp();
+  const { emotions, techniques, markEscalated, rateTechnique, currentRating, markCalmed } = useApp();
   const tech = techniques.find((t) => t.id === id);
 
   if (!tech) {
@@ -50,6 +50,16 @@ export function TechniquePage({ id }: { id: string }) {
       </section>
 
       <div className="bottom-actions">
+        <button
+          type="button"
+          className="btn btn-green"
+          onClick={() => {
+            markCalmed(tech.id);
+            navigate(`calm-${tech.id}`);
+          }}
+        >
+          הצלחתי להירגע
+        </button>
         <button type="button" className="btn btn-primary" onClick={() => navigate(`list-${tech.color}`)}>
           נסה טכניקה אחרת
         </button>

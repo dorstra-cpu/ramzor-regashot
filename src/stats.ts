@@ -8,15 +8,21 @@ export function visitHasColor(v: Visit, c: Color): boolean {
 
 export interface TechStat {
   uses: number;
+  calmed: number;   // how many times this technique was the one that calmed me
   ratings: number;
   avg: number | null;
 }
 
 export function techniqueStats(visits: Visit[]): Map<string, TechStat> {
-  const acc = new Map<string, { uses: number; sum: number; n: number }>();
+  const acc = new Map<string, { uses: number; sum: number; n: number; calmed: number }>();
   for (const v of visits) {
+    if (v.calmedTechniqueId) {
+      const s = acc.get(v.calmedTechniqueId) ?? { uses: 0, sum: 0, n: 0, calmed: 0 };
+      s.calmed += 1;
+      acc.set(v.calmedTechniqueId, s);
+    }
     for (const u of v.techniqueUses) {
-      const s = acc.get(u.techniqueId) ?? { uses: 0, sum: 0, n: 0 };
+      const s = acc.get(u.techniqueId) ?? { uses: 0, sum: 0, n: 0, calmed: 0 };
       s.uses += 1;
       if (u.rating) {
         s.sum += u.rating;
@@ -26,7 +32,7 @@ export function techniqueStats(visits: Visit[]): Map<string, TechStat> {
     }
   }
   const out = new Map<string, TechStat>();
-  acc.forEach((s, id) => out.set(id, { uses: s.uses, ratings: s.n, avg: s.n ? s.sum / s.n : null }));
+  acc.forEach((s, id) => out.set(id, { uses: s.uses, calmed: s.calmed, ratings: s.n, avg: s.n ? s.sum / s.n : null }));
   return out;
 }
 
@@ -58,4 +64,18 @@ export function formatDateTime(iso: string): string {
   } catch {
     return iso;
   }
+}
+
+// The techniques tried in a visit, in order, without repeating the same one twice in a row.
+export function techniqueSequence(v: Visit): { techniqueId: string; rating?: number }[] {
+  const seq: { techniqueId: string; rating?: number }[] = [];
+  for (const u of v.techniqueUses) {
+    const last = seq[seq.length - 1];
+    if (last && last.techniqueId === u.techniqueId) {
+      if (u.rating) last.rating = u.rating;
+    } else {
+      seq.push({ techniqueId: u.techniqueId, rating: u.rating });
+    }
+  }
+  return seq;
 }

@@ -32,4 +32,7 @@ export interface Visit {
   emotionIds: string[];
   escalatedToOrange?: boolean;
   techniqueUses: TechniqueUse[];
+  calmedAt?: string;            // pressed "הצלחתי להירגע"
+  calmedTechniqueId?: string;   // the technique that helped
+
 }

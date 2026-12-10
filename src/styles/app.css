@@ -568,3 +568,49 @@ body:has(.tone-orange)::after { border-color: var(--orange); }
   body { background-image: radial-gradient(circle at 20% 10%, rgba(255, 210, 63, 0.18), transparent 40%), radial-gradient(circle at 80% 90%, rgba(63, 174, 90, 0.14), transparent 40%); background-attachment: fixed; }
   .screen { padding-top: 32px; }
 }
+
+/* ---------- "הצלחתי להירגע" ---------- */
+.btn-green { background: var(--green); color: #08210f; }
+.calm-note { margin: 0; font-size: 1.15rem; line-height: 1.6; }
+.calm-card { background: var(--green-soft); }
+.calm-card .total-number { color: #2a8a43; }
+.calm-badge { margin-top: 4px; font-size: 0.92rem; font-weight: 700; color: #1d5c2e; }
+
+.visit-seq { display: flex; flex-direction: column; gap: 6px; }
+.seq-title { font-weight: 700; font-size: 0.95rem; color: #1d5c2e; }
+.seq-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0; }
+.seq-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 0;
+  font-size: 0.95rem;
+}
+/* the line that joins the steps */
+.seq-item:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  inset-inline-start: 12px;
+  top: 30px;
+  bottom: -6px;
+  width: 2px;
+  background: #e2dccf;
+}
+.seq-num {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 0.8rem;
+  font-weight: 800;
+  background: #f4efe6;
+  position: relative;
+  z-index: 1;
+}
+.seq-item.is-helped { font-weight: 700; }
+.seq-item.is-helped .seq-num { background: var(--green); color: #08210f; }
+.seq-done { color: #1d5c2e; font-weight: 800; }
+.seq-done .seq-num { background: #2a8a43; color: #fff; }
