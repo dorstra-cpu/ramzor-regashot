@@ -1,5 +1,6 @@
 import { COLOR_LABELS, COLOR_NAMES, LIGHT_ORDER } from '../colors';
 import { GearIcon } from '../components/Icons';
+import { Logo } from '../components/Logo';
 import { navigate } from '../router';
 import { useApp } from '../state';
 import type { Color } from '../types';
@@ -52,6 +53,10 @@ export function Home() {
           </button>
         ))}
       </nav>
+
+      <footer className="home-footer">
+        <Logo size={72} />
+      </footer>
     </main>
   );
 }

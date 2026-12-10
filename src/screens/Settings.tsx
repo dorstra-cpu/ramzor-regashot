@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react';
 import { Disclaimer } from '../components/Disclaimer';
 import { HomeButton } from '../components/HomeButton';
+import { Logo } from '../components/Logo';
+import { TUTORIALS_URL } from '../links';
 import { navigate } from '../router';
 import { AddContent } from './AddContent';
 import { History } from './History';
@@ -24,7 +26,16 @@ export function Settings({ tab }: { tab: SettingsTab }) {
     <main className="screen settings">
       <header className="topbar">
         <h1 className="screen-title">הגדרות</h1>
+        <Logo size={56} />
       </header>
+      <a className="video-link" href={TUTORIALS_URL} target="_blank" rel="noopener noreferrer">
+        <span className="video-play" aria-hidden="true">▶</span>
+        <span className="video-text">
+          <strong>סרטוני הדרכה</strong>
+          <span>סרטונים שמסבירים את הטכניקות</span>
+        </span>
+        <span className="chev" aria-hidden="true">‹</span>
+      </a>
       <nav className="tabs" role="tablist" aria-label="הגדרות">
         {TABS.map((t) => (
           <button
