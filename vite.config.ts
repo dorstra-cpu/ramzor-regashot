@@ -28,11 +28,20 @@ self.addEventListener('activate', (e) => {
   );
 });
 self.addEventListener('fetch', (e) => {
-  if (e.request.method !== 'GET' || new URL(e.request.url).origin !== self.location.origin) return;
+  const req = e.request;
+  if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
+  // Pages (HTML): network first, so a new version shows on the first open;
+  // the cached copy is used only when offline.
+  if (req.mode === 'navigate') {
+    e.respondWith(
+      // Offline: the page precached with this version, so it matches the cached files.
+      fetch(req).catch(() => caches.open(CACHE).then((c) => c.match('./', { ignoreVary: true }))),
+    );
+    return;
+  }
+  // Files with a hash in their name never change: cache first.
   e.respondWith(
-    caches.match(e.request, { ignoreSearch: true, ignoreVary: true }).then(
-      (hit) => hit || fetch(e.request).catch(() => caches.match('./', { ignoreVary: true })),
-    ),
+    caches.match(req, { ignoreSearch: true, ignoreVary: true }).then((hit) => hit || fetch(req)),
   );
 });
 `;
