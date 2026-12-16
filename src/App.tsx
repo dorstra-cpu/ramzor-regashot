@@ -39,6 +39,8 @@ function Screen() {
       return <Settings tab="manage" />;
     case 'settings-learn':
       return <Settings tab="learn" />;
+    case 'settings-feedback':
+      return <Settings tab="feedback" />;
     default:
       return <Home />;
   }

@@ -1,8 +1,8 @@
 type Rating = 1 | 2 | 3 | 4 | 5;
 
-export function StarRating({ value, onChange }: { value?: Rating; onChange: (r: Rating) => void }) {
+export function StarRating({ value, onChange, label = 'כמה זה עזר לי?' }: { value?: Rating; onChange: (r: Rating) => void; label?: string }) {
   return (
-    <div className="stars" role="radiogroup" aria-label="כמה זה עזר לי?">
+    <div className="stars" role="radiogroup" aria-label={label}>
       {([1, 2, 3, 4, 5] as Rating[]).map((n) => {
         const on = !!value && n <= value;
         return (
