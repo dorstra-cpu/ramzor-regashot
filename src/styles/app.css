@@ -686,3 +686,16 @@ body:has(.tone-orange)::after { border-color: var(--orange); }
   .splash-logo { width: 140px; height: 140px; }
   .splash svg { height: 110px; width: 50px; }
 }
+
+/* ---------- Feedback ---------- */
+.feedback-link { width: 100%; border: 0; font: inherit; text-align: start; cursor: pointer; }
+.feedback-link.is-on { outline: 3px solid #3b6fe0; outline-offset: 2px; }
+.feedback-icon { background: linear-gradient(135deg, #5b8def, #3b5fc0); padding-inline-start: 0; font-size: 1.3rem; }
+.feedback { display: flex; flex-direction: column; gap: 16px; }
+.feedback .stars { margin-top: 4px; }
+.feedback .group-title { margin: 0; }
+.feedback-suggestions { display: flex; flex-direction: column; gap: 12px; }
+.suggestion-head { display: flex; align-items: center; justify-content: space-between; }
+.feedback-done { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.feedback-done-icon { font-size: 3rem; margin: 0; }
+.feedback .btn[disabled] { opacity: 0.6; }
