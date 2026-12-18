@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Disclaimer } from '../components/Disclaimer';
 import { HomeButton } from '../components/HomeButton';
+import { InstallApp } from '../components/InstallApp';
 import { Logo } from '../components/Logo';
 import { TUTORIALS_URL } from '../links';
 import { navigate } from '../router';
@@ -33,6 +34,7 @@ export function Settings({ tab }: { tab: SettingsTab }) {
         <h1 className="screen-title">הגדרות</h1>
         <Logo size={56} />
       </header>
+      <InstallApp />
       <a className="video-link" href={TUTORIALS_URL} target="_blank" rel="noopener noreferrer">
         <span className="video-play" aria-hidden="true">▶</span>
         <span className="video-text">
