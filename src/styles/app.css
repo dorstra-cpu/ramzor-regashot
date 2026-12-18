@@ -700,3 +700,25 @@ body:has(.tone-orange)::after { border-color: var(--orange); }
 .feedback-done-icon { font-size: 3rem; margin: 0; }
 .feedback .btn[disabled] { opacity: 0.6; }
 .other-emotion { margin-top: 10px; }
+
+/* ---------- Install the app ---------- */
+.install { display: flex; flex-direction: column; gap: 10px; }
+.install-link { width: 100%; border: 0; font: inherit; text-align: start; cursor: pointer; }
+.install-link.is-on { outline: 3px solid #3b6fe0; outline-offset: 2px; }
+.install-icon { background: linear-gradient(135deg, #3fbf6a, #23864a); padding-inline-start: 0; }
+.install-panel { display: flex; flex-direction: column; gap: 10px; line-height: 1.6; }
+.install-panel ol { margin: 0; padding-inline-start: 22px; display: flex; flex-direction: column; gap: 8px; }
+.install-note { margin: 0; color: var(--muted); }
+.ui-mark {
+  display: inline-grid;
+  place-items: center;
+  min-width: 28px;
+  height: 26px;
+  padding: 0 6px;
+  border-radius: 8px;
+  background: #f4efe6;
+  font-weight: 800;
+  vertical-align: middle;
+}
+.install-copy { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.install-url { margin: 0; font-size: 0.9rem; user-select: all; word-break: break-all; }
