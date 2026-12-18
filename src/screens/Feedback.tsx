@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { COLOR_NAMES } from '../colors';
 import { StarRating } from '../components/StarRating';
-import { FEEDBACK_EMAIL } from '../links';
+import { FEEDBACK_EMAIL, LIVE_URL } from '../links';
 import { useApp } from '../state';
 import type { TechColor } from '../types';
 
@@ -15,7 +15,7 @@ interface Suggestion {
   description: string;
 }
 
-type Status = 'idle' | 'sending' | 'sent' | 'failed';
+type Status = 'idle' | 'sending' | 'sent' | 'failed' | 'activation';
 
 const FORM_URL = `https://formsubmit.co/ajax/${FEEDBACK_EMAIL}`;
 
@@ -47,6 +47,7 @@ export function Feedback() {
   const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
   const [error, setError] = useState('');
   const [status, setStatus] = useState<Status>('idle');
+  const [failDetail, setFailDetail] = useState('');
 
   const update = (key: number, patch: Partial<Suggestion>) =>
     setSuggestions((list) => list.map((s) => (s.key === key ? { ...s, ...patch } : s)));
@@ -76,6 +77,8 @@ export function Feedback() {
       _subject: `משוב על רמזור רגשות${rating ? ` (${rating}/5)` : ''}`,
       _template: 'box',
       _captcha: 'false',
+      // FormSubmit refuses posts without a page address (missing Referer); _url supplies it.
+      _url: /^https?:/.test(window.location.protocol) ? window.location.href.split('#')[0] : LIVE_URL,
       'דירוג': rating ? `${rating} מתוך 5` : 'לא נבחר',
       'משוב': text.trim() || '(ריק)',
     };
@@ -90,13 +93,34 @@ export function Feedback() {
         body: JSON.stringify(data),
       });
       const json = await res.json().catch(() => ({}));
-      if (!res.ok || String(json.success) !== 'true') throw new Error(json.message || res.statusText);
-      setStatus('sent');
-      reset();
-    } catch {
+      const message = String(json.message || res.statusText || '');
+      if (res.ok && String(json.success) === 'true') {
+        setStatus('sent');
+        reset();
+      } else if (/activat|activ/i.test(message)) {
+        // First use: FormSubmit emailed an "Activate Form" link to the inbox; the feedback is kept and delivered once confirmed.
+        setStatus('activation');
+        reset();
+      } else {
+        setFailDetail(message);
+        setStatus('failed');
+      }
+    } catch (e) {
+      setFailDetail(e instanceof Error ? e.message : '');
       setStatus('failed');
     }
   };
+
+  if (status === 'activation') {
+    return (
+      <div className="card feedback-done" role="status">
+        <p className="feedback-done-icon" aria-hidden="true">📬</p>
+        <h2 className="group-title">תודה! המשוב התקבל.</h2>
+        <p>זו השליחה הראשונה, ולכן נשלח לתיבה {FEEDBACK_EMAIL} מייל אימות. אחרי לחיצה על הקישור שבו, המשוב הזה וכל המשובים הבאים יגיעו למייל.</p>
+        <button type="button" className="btn btn-soft-dark" onClick={() => setStatus('idle')}>משוב נוסף</button>
+      </div>
+    );
+  }
 
   if (status === 'sent') {
     return (
@@ -188,6 +212,7 @@ export function Feedback() {
         <div className="confirm-box" role="alert">
           <p>לא הצלחנו לשלוח עכשיו. אפשר לבדוק שיש אינטרנט ולנסות שוב, או לשלוח דרך אפליקציית המייל.</p>
           <a className="btn btn-soft-dark" href={mailto}>שליחה דרך אפליקציית המייל</a>
+          {failDetail && <p className="small-note" dir="auto">פרטים: {failDetail}</p>}
         </div>
       )}
       <button type="button" className="btn btn-primary" disabled={status === 'sending'} onClick={send}>
