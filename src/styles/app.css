@@ -699,3 +699,4 @@ body:has(.tone-orange)::after { border-color: var(--orange); }
 .feedback-done { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 10px; }
 .feedback-done-icon { font-size: 3rem; margin: 0; }
 .feedback .btn[disabled] { opacity: 0.6; }
+.other-emotion { margin-top: 10px; }

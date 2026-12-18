@@ -11,6 +11,7 @@ interface Suggestion {
   key: number;
   name: string;
   emotion: string;
+  other: boolean; // "אחר": an emotion that isn't in the app yet
   color: TechColor | '';
   description: string;
 }
@@ -20,9 +21,11 @@ type Status = 'idle' | 'sending' | 'sent' | 'failed' | 'activation';
 const FORM_URL = `https://formsubmit.co/ajax/${FEEDBACK_EMAIL}`;
 
 let nextKey = 1;
-const blankSuggestion = (): Suggestion => ({ key: nextKey++, name: '', emotion: '', color: '', description: '' });
+const blankSuggestion = (): Suggestion => ({ key: nextKey++, name: '', emotion: '', other: false, color: '', description: '' });
 
-const isEmpty = (s: Suggestion) => !s.name.trim() && !s.emotion.trim() && !s.color && !s.description.trim();
+const emotionText = (s: Suggestion) => `${s.emotion.trim()}${s.other ? ' (רגש חדש, לא קיים באפליקציה)' : ''}`;
+
+const isEmpty = (s: Suggestion) => !s.name.trim() && !s.emotion.trim() && !s.other && !s.color && !s.description.trim();
 
 // Plain-text version of the feedback, used for the email body and the mail-app fallback.
 function toText(rating: Rating | undefined, text: string, suggestions: Suggestion[]): string {
@@ -32,7 +35,7 @@ function toText(rating: Rating | undefined, text: string, suggestions: Suggestio
       '',
       `הצעה לטכניקה ${i + 1}:`,
       `שם: ${s.name.trim() || '(לא נכתב)'}`,
-      `רגש: ${s.emotion.trim()}`,
+      `רגש: ${emotionText(s)}`,
       `צבע: ${s.color ? COLOR_NAMES[s.color] : ''}`,
       `תיאור: ${s.description.trim()}`,
     );
@@ -68,7 +71,7 @@ export function Feedback() {
     setError('');
     if (!rating && !text.trim() && filled.length === 0) return setError('צריך לדרג, לכתוב משהו או להציע טכניקה.');
     for (const s of filled) {
-      if (!s.emotion.trim()) return setError('בכל הצעה לטכניקה צריך לכתוב לאיזה רגש היא מתאימה.');
+      if (!s.emotion.trim()) return setError(s.other ? 'בהצעה עם רגש "אחר" צריך לכתוב את שם הרגש.' : 'בכל הצעה לטכניקה צריך לבחור לאיזה רגש היא מתאימה.');
       if (!s.color) return setError('בכל הצעה לטכניקה צריך לבחור צבע.');
       if (!s.description.trim()) return setError('בכל הצעה לטכניקה צריך לכתוב תיאור קצר.');
     }
@@ -84,7 +87,7 @@ export function Feedback() {
     };
     filled.forEach((s, i) => {
       data[`הצעה לטכניקה ${i + 1}`] =
-        `שם: ${s.name.trim() || '(לא נכתב)'}\nרגש: ${s.emotion.trim()}\nצבע: ${COLOR_NAMES[s.color as TechColor]}\nתיאור: ${s.description.trim()}`;
+        `שם: ${s.name.trim() || '(לא נכתב)'}\nרגש: ${emotionText(s)}\nצבע: ${COLOR_NAMES[s.color as TechColor]}\nתיאור: ${s.description.trim()}`;
     });
     try {
       const res = await fetch(FORM_URL, {
@@ -167,16 +170,35 @@ export function Feedback() {
               <span>שם הטכניקה (לא חובה)</span>
               <input value={s.name} maxLength={60} onChange={(x) => update(s.key, { name: x.target.value })} />
             </label>
-            <label className="field">
-              <span>לאיזה רגש היא מתאימה?</span>
-              <input
-                value={s.emotion}
-                maxLength={60}
-                list="feedback-emotions"
-                placeholder="למשל: כעס"
-                onChange={(x) => update(s.key, { emotion: x.target.value })}
-              />
-            </label>
+            <fieldset className="field">
+              <legend>לאיזה רגש היא מתאימה?</legend>
+              <div className="chip-picker">
+                {emotions.map((e) => {
+                  const on = !s.other && s.emotion === e.name;
+                  return (
+                    <button key={e.id} type="button" className={`chip${on ? ' is-on' : ''}`} aria-pressed={on}
+                      onClick={() => update(s.key, { emotion: e.name, other: false })}>
+                      {e.emoji} {e.name}
+                    </button>
+                  );
+                })}
+                <button type="button" className={`chip${s.other ? ' is-on' : ''}`} aria-pressed={s.other}
+                  onClick={() => update(s.key, { emotion: '', other: true })}>
+                  ✏️ אחר
+                </button>
+              </div>
+              {s.other && (
+                <input
+                  className="other-emotion"
+                  value={s.emotion}
+                  maxLength={60}
+                  autoFocus
+                  aria-label="שם הרגש"
+                  placeholder="איזה רגש? למשל: קנאה"
+                  onChange={(x) => update(s.key, { emotion: x.target.value })}
+                />
+              )}
+            </fieldset>
             <fieldset className="field">
               <legend>לאיזה צבע?</legend>
               <div className="color-picker">
@@ -199,9 +221,6 @@ export function Feedback() {
             </label>
           </div>
         ))}
-        <datalist id="feedback-emotions">
-          {emotions.map((e) => <option key={e.id} value={e.name} />)}
-        </datalist>
         <button type="button" className="btn btn-soft-dark" onClick={() => setSuggestions((l) => [...l, blankSuggestion()])}>
           + הוספת הצעה לטכניקה
         </button>
