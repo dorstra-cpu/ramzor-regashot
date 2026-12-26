@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
+import { SEED_EMOTIONS, SEED_TECHNIQUES } from './data/seed';
 import { KEYS, loadAll, newId, writeJson, type Hidden } from './storage/storage';
 import type { Color, Emotion, Technique, Visit } from './types';
 
@@ -16,14 +17,10 @@ interface Flow {
 type Rating = 1 | 2 | 3 | 4 | 5;
 
 interface AppState {
-  emotions: Emotion[];        // shown in the app (without removed built-in items)
+  emotions: Emotion[];        // shown in the app (without deleted built-in items)
   techniques: Technique[];
-  allEmotions: Emotion[];     // including removed ones (for history names)
+  allEmotions: Emotion[];     // including deleted built-in ones (for history names)
   allTechniques: Technique[];
-  hidden: Hidden;
-  hideBuiltIn: (kind: 'emotion' | 'technique', id: string) => void;
-  restoreBuiltIn: (kind: 'emotion' | 'technique', id: string) => void;
-  restoreAllBuiltIn: () => void;
   visits: Visit[];
   flow: Flow;
   pressColor: (color: Color) => void;
@@ -220,7 +217,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setFlow(() => EMPTY_FLOW);
   }, [setVisits, setFlow]);
 
-  // ---- User content (built-in items can't be changed or deleted) ----
+  // ---- Content: adding, editing, deleting ----
   const setEmotions = useCallback((fn: (l: Emotion[]) => Emotion[]) => {
     setEmotionsState((prev) => {
       const next = fn(prev);
@@ -248,11 +245,25 @@ export function AppProvider({ children }: { children: ReactNode }) {
     [setEmotions],
   );
 
+  // Built-in items come from the seed file on every load, so deleting one means
+  // remembering its id. There is no way back from the app.
+  const setHidden = useCallback((fn: (h: Hidden) => Hidden) => {
+    setHiddenState((prev) => {
+      const next = fn(prev);
+      writeJson(KEYS.hidden, next);
+      return next;
+    });
+  }, []);
+
   // Deleting an emotion unlinks it from the user's techniques; a user
   // technique left with no emotion at all is deleted with it.
   const deleteEmotion = useCallback(
     (id: string) => {
-      setEmotions((list) => list.filter((x) => x.builtIn || x.id !== id));
+      if (SEED_EMOTIONS.some((e) => e.id === id)) {
+        setHidden((h) => ({ ...h, emotions: [...new Set([...h.emotions, id])] }));
+      } else {
+        setEmotions((list) => list.filter((x) => x.id !== id));
+      }
       setTechniques((list) =>
         list
           .map((t) => (t.builtIn ? t : { ...t, emotionIds: t.emotionIds.filter((x) => x !== id) }))
@@ -260,7 +271,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       );
       setFlow((f) => ({ ...f, emotionIds: f.emotionIds.filter((x) => x !== id) }));
     },
-    [setEmotions, setTechniques, setFlow],
+    [setHidden, setEmotions, setTechniques, setFlow],
   );
 
   const saveTechnique = useCallback(
@@ -276,49 +287,24 @@ export function AppProvider({ children }: { children: ReactNode }) {
   );
 
   const deleteTechnique = useCallback(
-    (id: string) => setTechniques((list) => list.filter((x) => x.builtIn || x.id !== id)),
-    [setTechniques],
-  );
-
-  // Built-in items can't be deleted for good; "removing" one hides it, and it
-  // can be restored at any time.
-  const setHidden = useCallback((fn: (h: Hidden) => Hidden) => {
-    setHiddenState((prev) => {
-      const next = fn(prev);
-      writeJson(KEYS.hidden, next);
-      return next;
-    });
-  }, []);
-  const hideBuiltIn = useCallback(
-    (kind: 'emotion' | 'technique', id: string) => {
-      setHidden((h) =>
-        kind === 'emotion'
-          ? { ...h, emotions: h.emotions.includes(id) ? h.emotions : [...h.emotions, id] }
-          : { ...h, techniques: h.techniques.includes(id) ? h.techniques : [...h.techniques, id] },
-      );
-      if (kind === 'emotion') setFlow((f) => ({ ...f, emotionIds: f.emotionIds.filter((x) => x !== id) }));
+    (id: string) => {
+      if (SEED_TECHNIQUES.some((t) => t.id === id)) {
+        setHidden((h) => ({ ...h, techniques: [...new Set([...h.techniques, id])] }));
+      } else {
+        setTechniques((list) => list.filter((x) => x.id !== id));
+      }
     },
-    [setHidden, setFlow],
+    [setHidden, setTechniques],
   );
-  const restoreBuiltIn = useCallback(
-    (kind: 'emotion' | 'technique', id: string) =>
-      setHidden((h) =>
-        kind === 'emotion'
-          ? { ...h, emotions: h.emotions.filter((x) => x !== id) }
-          : { ...h, techniques: h.techniques.filter((x) => x !== id) },
-      ),
-    [setHidden],
-  );
-  const restoreAllBuiltIn = useCallback(() => setHidden(() => ({ emotions: [], techniques: [] })), [setHidden]);
 
   const value = useMemo(
     () => ({
-      emotions, techniques, allEmotions, allTechniques, hidden, hideBuiltIn, restoreBuiltIn, restoreAllBuiltIn,
+      emotions, techniques, allEmotions, allTechniques,
       visits, flow,
       pressColor, setFlowEmotions, markEscalated, openTechnique, rateTechnique, currentRating, clearHistory,
       markCalmed, saveEmotion, deleteEmotion, saveTechnique, deleteTechnique,
     }),
-    [emotions, techniques, allEmotions, allTechniques, hidden, hideBuiltIn, restoreBuiltIn, restoreAllBuiltIn,
+    [emotions, techniques, allEmotions, allTechniques,
       visits, flow, pressColor, setFlowEmotions, markEscalated, openTechnique, rateTechnique,
       currentRating, clearHistory, markCalmed, saveEmotion, deleteEmotion, saveTechnique, deleteTechnique],
   );

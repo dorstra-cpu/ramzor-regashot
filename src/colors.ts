@@ -7,11 +7,12 @@ export const COLOR_NAMES: Record<Color, string> = {
   green: 'ירוק',
 };
 
-// Short text on each traffic-light button (spec 4.1), verbatim.
+// Short text on each traffic-light button (red and green: spec 4.1;
+// orange and yellow: changed at the user's request).
 export const COLOR_LABELS: Record<Color, string> = {
   red: 'הרגש משתלט עליי',
-  orange: 'קשה לי מאוד',
-  yellow: 'מתחיל להרגיש לא נעים',
+  orange: 'אני צריך להירגע',
+  yellow: 'אני יכול להישאר',
   green: 'אני בסדר',
 };
 

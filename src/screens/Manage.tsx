@@ -4,16 +4,12 @@ import { useApp } from '../state';
 import type { Emotion, Technique } from '../types';
 
 // "מחיקת תוכן": one organised place to remove emotions and techniques.
-// Items the user added are deleted for good. Built-in items are removed from
-// the app but kept aside, so they can be brought back from the list below.
+// Every deletion is for good, for built-in and user-added items alike.
 
 type Pending = { kind: 'emotion'; item: Emotion } | { kind: 'technique'; item: Technique } | null;
 
 export function Manage() {
-  const {
-    emotions, techniques, allEmotions, allTechniques, hidden,
-    deleteEmotion, deleteTechnique, hideBuiltIn, restoreBuiltIn, restoreAllBuiltIn,
-  } = useApp();
+  const { emotions, techniques, deleteEmotion, deleteTechnique } = useApp();
   const [pending, setPending] = useState<Pending>(null);
   const [done, setDone] = useState('');
 
@@ -22,26 +18,16 @@ export function Manage() {
   const confirm = () => {
     if (!pending) return;
     const { kind, item } = pending;
-    if (item.builtIn) hideBuiltIn(kind, item.id);
-    else if (kind === 'emotion') deleteEmotion(item.id);
+    if (kind === 'emotion') deleteEmotion(item.id);
     else deleteTechnique(item.id);
-    setDone(`"${item.name}" נמחק${kind === 'technique' ? 'ה' : ''}.`);
+    setDone(`"${item.name}" נמחק${kind === 'technique' ? 'ה' : ''} לצמיתות.`);
     setPending(null);
   };
 
-  const confirmText = (p: NonNullable<Pending>) => {
-    if (p.kind === 'emotion') {
-      return p.item.builtIn
-        ? `למחוק את הרגש "${p.item.name}"? הוא והטכניקות שלו לא יופיעו יותר באפליקציה. אפשר להחזיר אותו בכל רגע מהרשימה "תוכן מובנה שנמחק".`
-        : `למחוק את הרגש "${p.item.name}"? טכניקות שהוספת רק לרגש הזה יימחקו גם הן. אי אפשר לבטל את זה.`;
-    }
-    return p.item.builtIn
-      ? `למחוק את הטכניקה "${p.item.name}"? אפשר להחזיר אותה בכל רגע מהרשימה "תוכן מובנה שנמחק".`
-      : `למחוק את הטכניקה "${p.item.name}"? אי אפשר לבטל את זה.`;
-  };
-
-  const hiddenEmotions = allEmotions.filter((e) => e.builtIn && hidden.emotions.includes(e.id));
-  const hiddenTechniques = allTechniques.filter((t) => t.builtIn && hidden.techniques.includes(t.id));
+  const confirmText = (p: NonNullable<Pending>) =>
+    p.kind === 'emotion'
+      ? `למחוק לצמיתות את הרגש "${p.item.name}"? גם הטכניקות ששייכות רק לרגש הזה יימחקו. אי אפשר להחזיר אותם אחר כך.`
+      : `למחוק לצמיתות את הטכניקה "${p.item.name}"? אי אפשר להחזיר אותה אחר כך.`;
 
   const row = (kind: 'emotion' | 'technique', item: Emotion | Technique, label: React.ReactNode) => {
     const isPending = pending?.item.id === item.id && pending.kind === kind;
@@ -118,39 +104,8 @@ export function Manage() {
         })}
       </section>
 
-      {(hiddenEmotions.length > 0 || hiddenTechniques.length > 0) && (
-        <section className="restore-zone">
-          <h2 className="group-title">תוכן מובנה שנמחק</h2>
-          <ul className="plain-list">
-            {hiddenEmotions.map((e) => (
-              <li key={e.id} className="card manage-row">
-                <div className="manage-main">
-                  <span className="row-main"><span aria-hidden="true">{e.emoji}</span> {e.name}</span>
-                  <button type="button" className="small-btn" onClick={() => { restoreBuiltIn('emotion', e.id); setDone(`"${e.name}" הוחזר.`); }}>
-                    החזרה
-                  </button>
-                </div>
-              </li>
-            ))}
-            {hiddenTechniques.map((t) => (
-              <li key={t.id} className="card manage-row">
-                <div className="manage-main">
-                  <span className="row-main"><span className={`dot dot-${t.color}`} aria-hidden="true" /> {t.name}</span>
-                  <button type="button" className="small-btn" onClick={() => { restoreBuiltIn('technique', t.id); setDone(`"${t.name}" הוחזרה.`); }}>
-                    החזרה
-                  </button>
-                </div>
-              </li>
-            ))}
-          </ul>
-          <button type="button" className="btn btn-soft-dark" onClick={() => { restoreAllBuiltIn(); setDone('כל התוכן המובנה הוחזר.'); }}>
-            החזרת כל התוכן המובנה
-          </button>
-        </section>
-      )}
-
       <p className="small-note">
-        מחיקה לא משנה את ההיסטוריה. תוכן מובנה שנמחק אפשר תמיד להחזיר. תוכן שהוספת נמחק לגמרי.
+        מה שנמחק נמחק לצמיתות ואי אפשר להחזיר אותו. הביקורים שכבר נרשמו בהיסטוריה נשארים.
       </p>
     </div>
   );
