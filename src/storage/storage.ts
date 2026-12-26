@@ -7,7 +7,7 @@ export const KEYS = {
   emotions: 'ramzor.emotions',
   techniques: 'ramzor.techniques',
   visits: 'ramzor.visits',
-  hidden: 'ramzor.hidden', // built-in items the user removed (can be restored)
+  hidden: 'ramzor.hidden', // built-in items the user deleted (for good)
 } as const;
 
 export const DATA_VERSION = 1;

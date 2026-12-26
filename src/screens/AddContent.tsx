@@ -63,14 +63,14 @@ export function AddContent() {
 
       {editing?.kind === 'delete-emotion' && (
         <ConfirmDelete
-          text={`למחוק את הרגש "${editing.item.name}"? טכניקות שהוספת רק לרגש הזה יימחקו גם הן.`}
+          text={`למחוק לצמיתות את הרגש "${editing.item.name}"? גם הטכניקות ששייכות רק לרגש הזה יימחקו. אי אפשר להחזיר אותם אחר כך.`}
           onYes={() => { deleteEmotion(editing.item.id); done('הרגש נמחק.'); }}
           onNo={() => setEditing(null)}
         />
       )}
       {editing?.kind === 'delete-technique' && (
         <ConfirmDelete
-          text={`למחוק את הטכניקה "${editing.item.name}"?`}
+          text={`למחוק לצמיתות את הטכניקה "${editing.item.name}"? אי אפשר להחזיר אותה אחר כך.`}
           onYes={() => { deleteTechnique(editing.item.id); done('הטכניקה נמחקה.'); }}
           onNo={() => setEditing(null)}
         />

@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { COLOR_NAMES, LIGHT_ORDER } from '../colors';
+import { DayVisits } from '../components/DayVisits';
+import { UsageCalendar } from '../components/UsageCalendar';
 import { useApp } from '../state';
-import { formatAvg, formatDateTime, sortTechniquesByScore, techniqueSequence, techniqueStats, visitHasColor } from '../stats';
+import { dayKey, formatAvg, formatDate, groupByDay, sortTechniquesByScore, techniqueStats, visitHasColor } from '../stats';
 import type { Color } from '../types';
 
 // Colour order for history: as on the traffic light, bottom to top.
@@ -10,6 +12,7 @@ const HISTORY_ORDER: Color[] = [...LIGHT_ORDER].reverse();
 export function History() {
   const { visits, allEmotions: emotions, allTechniques: techniques, clearHistory } = useApp();
   const [filter, setFilter] = useState<Color | null>(null);
+  const [day, setDay] = useState<string | null>(null); // the date open in the calendar
   const [confirming, setConfirming] = useState(false);
 
   if (visits.length === 0) {
@@ -18,6 +21,7 @@ export function History() {
 
   const newestFirst = [...visits].sort((a, b) => b.startedAt.localeCompare(a.startedAt));
   const shown = filter ? newestFirst.filter((v) => visitHasColor(v, filter)) : newestFirst;
+  const dayVisits = shown.filter((v) => dayKey(v.startedAt) === day);
 
   // Emotions marked in yellow / orange, with how many times and when.
   const emotionRows = emotions
@@ -39,14 +43,20 @@ export function History() {
   );
 
   const calmedCount = visits.filter((v) => v.calmedAt).length;
-  const name = (id: string) => techniques.find((t) => t.id === id)?.name ?? 'טכניקה שנמחקה';
-  const emo = (id: string) => emotions.find((e) => e.id === id);
+  const firstDay = formatDate(newestFirst[newestFirst.length - 1].startedAt);
+  const lastDay = formatDate(newestFirst[0].startedAt);
+  const dayCount = groupByDay(visits).length;
 
   return (
     <div className="history">
       <section className="card total-card">
         <span className="total-number">{visits.length}</span>
-        <span>{visits.length === 1 ? "שימוש אחד באפליקציה בסך הכול" : "שימושים באפליקציה בסך הכול"}</span>
+        <span>
+          {visits.length === 1 ? 'שימוש אחד באפליקציה בסך הכול' : 'שימושים באפליקציה בסך הכול'}
+          <span className="total-dates">
+            {dayCount === 1 ? `בתאריך ${lastDay}` : `ב-${dayCount} ימים שונים, מ-${firstDay} עד ${lastDay}`}
+          </span>
+        </span>
       </section>
       <section className="card total-card calm-card">
         <span className="total-number">{calmedCount}</span>
@@ -76,6 +86,15 @@ export function History() {
         <p className="small-note">לחיצה על צבע מציגה למטה רק את הביקורים בצבע הזה.</p>
       </section>
 
+      <section>
+        <h2 className="group-title">
+          מתי השתמשתי באפליקציה{filter && ` (${COLOR_NAMES[filter]})`}
+        </h2>
+        <UsageCalendar visits={shown} selected={day} onSelect={setDay} />
+        {day && dayVisits.length > 0 && <DayVisits visits={dayVisits} />}
+        <p className="small-note">הנקודות מראות באיזה צבע הייתי בכל תאריך. לחיצה על תאריך מציגה מה עשיתי בו.</p>
+      </section>
+
       {emotionRows.length > 0 && (
         <section>
           <h2 className="group-title">רגשות שסימנתי</h2>
@@ -87,7 +106,7 @@ export function History() {
                 </span>
                 <span className="row-sub">
                   בצהוב: {r.yellow} · בכתום: {r.orange}
-                  {r.last && <> · לאחרונה: {formatDateTime(r.last)}</>}
+                  {r.last && <> · לאחרונה: {formatDate(r.last)}</>}
                 </span>
               </li>
             ))}
@@ -108,6 +127,7 @@ export function History() {
                     {s.uses === 1 ? 'פעם אחת' : `${s.uses} פעמים`}
                     {' · '}
                     {s.avg != null ? `⭐ ${formatAvg(s.avg)}` : 'עוד לא דורגה'}
+                    {s.last && <> · לאחרונה: {formatDate(s.last)}</>}
                   </span>
                   {s.calmed > 0 && (
                     <span className="calm-badge">
@@ -125,61 +145,9 @@ export function History() {
         <h2 className="group-title">
           הביקורים שלי{filter && ` (${COLOR_NAMES[filter]})`}
         </h2>
-        <ul className="plain-list">
-          {shown.map((v) => (
-            <li key={v.id} className="card visit-card">
-              <div className="visit-head">
-                <span className={`dot dot-${v.color}`} aria-hidden="true" />
-                <strong>{COLOR_NAMES[v.color]}</strong>
-                {v.escalatedToOrange && (
-                  <>
-                    <span aria-hidden="true">←</span>
-                    <span className="dot dot-orange" aria-hidden="true" />
-                    <strong>כתום</strong>
-                  </>
-                )}
-                <span className="visit-date">{formatDateTime(v.startedAt)}</span>
-              </div>
-              {v.emotionIds.length > 0 && (
-                <div className="visit-line">
-                  {v.emotionIds.map((id) => {
-                    const e = emo(id);
-                    return e ? (
-                      <span key={id} className="mini-tag">
-                        {e.emoji} {e.name}
-                      </span>
-                    ) : null;
-                  })}
-                </div>
-              )}
-              {v.techniqueUses.length > 0 && (
-                <div className="visit-seq">
-                  {v.calmedAt && <span className="seq-title">הדרך שלי להירגע:</span>}
-                  <ol className="seq-list">
-                    {techniqueSequence(v).map((u, i) => {
-                      const helped = v.calmedTechniqueId === u.techniqueId;
-                      return (
-                        <li key={i} className={helped ? 'seq-item is-helped' : 'seq-item'}>
-                          <span className="seq-num" aria-hidden="true">{i + 1}</span>
-                          <span>
-                            {name(u.techniqueId)}
-                            {u.rating ? ` · ⭐ ${u.rating}` : ''}
-                          </span>
-                        </li>
-                      );
-                    })}
-                    {v.calmedAt && (
-                      <li className="seq-item seq-done">
-                        <span className="seq-num" aria-hidden="true">✓</span>
-                        <span>הצלחתי להירגע</span>
-                      </li>
-                    )}
-                  </ol>
-                </div>
-              )}
-            </li>
-          ))}
-        </ul>
+        {groupByDay(shown).map(({ day, visits: list }) => (
+          <DayVisits key={day} visits={list} />
+        ))}
       </section>
 
       <section className="danger-zone">
@@ -198,6 +166,7 @@ export function History() {
                   clearHistory();
                   setConfirming(false);
                   setFilter(null);
+                  setDay(null);
                 }}
               >
                 כן, למחוק
